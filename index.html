@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة القاعات والوقت</title>
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-color: #1f2937;
+            --danger-color: #ef4444;
+            --success-color: #10b981;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Header --- */
+        header {
+            background-color: var(--card-bg);
+            padding: 1rem 2rem;
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        h1 {
+            font-size: 1.25rem;
+            color: var(--primary-color);
+            font-weight: 700;
+        }
+
+        .add-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.3s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .add-btn:hover {
+            background-color: var(--primary-hover);
+            transform: scale(1.05);
+        }
+
+        /* --- Main Content Area --- */
+        main {
+            flex: 1;
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* --- Views Management --- */
+        .view-section {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- Form Wizard Styles --- */
+        .wizard-container {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            max-width: 500px;
+            margin: 2rem auto;
+        }
+
+        .wizard-step {
+            display: none;
+        }
+        
+        .wizard-step.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .file-upload-wrapper {
+            position: relative;
+            border: 2px dashed #cbd5e1;
+            border-radius: 8px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .file-upload-wrapper:hover {
+            border-color: var(--primary-color);
+            background-color: #f8fafc;
+        }
+
+        .file-upload-wrapper input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .preview-img {
+            max-width: 100px;
+            max-height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-top: 10px;
+            display: none;
+            border: 2px solid var(--primary-color);
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 2rem;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary {
+            background-color: #e5e7eb;
+            color: var(--text-color);
+        }
+        .btn-secondary:hover { background-color: #d1d5db; }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        .btn-primary:hover { background-color: var(--primary-hover); }
+
+        /* --- Dashboard Styles --- */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .room-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            position: relative;
+            border: 1px solid transparent;
+            transition: transform 0.2s;
+        }
+
+        .room-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .room-card.finished {
+            border: 2px solid var(--success-color);
+        }
+
+        .room-header {
+            display: flex;
+            align-items: center;
+            padding: 1.5rem;
+            border-bottom: 1px solid #f3f4f6;
+            justify-content: space-between; /* Changed to space-between for delete button */
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+        }
+
+        .avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background-color: #e0e7ff;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-left: 1rem;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .room-info h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .room-info p {
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #9ca3af;
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 5px;
+            border-radius: 4px;
+            transition: color 0.2s;
+        }
+
+        .delete-btn:hover {
+            color: var(--danger-color);
+            background-color: #fee2e2;
+        }
+
+        .timer-display {
+            font-size: 2.5rem;
+            font-weight: 800;
+            text-align: center;
+            padding: 1.5rem;
+            color: var(--text-color);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .timer-display.urgent {
+            color: var(--danger-color);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .empty-state {
+            text-align: center;
+            margin-top: 4rem;
+            color: #9ca3af;
+        }
+
+        /* --- Time Up Modal / Overlay --- */
+        #overlay-view {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 0.95);
+            z-index: 1000;
+            display: none; /* Flex when active */
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+
+        #overlay-view.active {
+            display: flex;
+        }
+
+        .finished-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            flex-direction: row; /* Row for split screen */
+        }
+
+        /* RTL Split Logic: First item is Right */
+        .finished-person {
+            flex: 1; /* Equal width for all */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            text-align: center;
+            position: relative;
+            border-left: 1px solid rgba(255,255,255,0.2); /* Separator */
+        }
+        
+        /* Remove border from the first (Rightmost) item in RTL */
+        .finished-person:last-child {
+            border-left: none;
+        }
+
+        .finished-img {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            border: 4px solid var(--danger-color);
+            object-fit: cover;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.5);
+        }
+
+        .finished-name {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            word-break: break-word;
+        }
+
+        .finished-msg {
+            font-size: 1.5rem;
+            color: #fca5a5;
+        }
+
+        .close-overlay-btn {
+            position: absolute;
+            bottom: 30px;
+            background-color: white;
+            color: black;
+            padding: 1rem 3rem;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            transition: transform 0.2s;
+            z-index: 1001;
+        }
+
+        .close-overlay-btn:hover {
+            transform: scale(1.1);
+        }
+
+        /* Responsive Adjustments */
+        @media (max-width: 768px) {
+            .finished-container {
+                flex-direction: column-reverse; /* On mobile, stack vertically */
+            }
+            .finished-person {
+                border-left: none !important;
+                border-bottom: 1px solid rgba(255,255,255,0.2);
+                /* Fix border for reverse order */
+                border-top: 1px solid rgba(255,255,255,0.2);
+            }
+            .finished-img {
+                width: 100px;
+                height: 100px;
+            }
+            .finished-name {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>مدير القاعات</h1>
+        <button class="add-btn" id="openWizardBtn" aria-label="إضافة شخص جديد">+</button>
+    </header>
+
+    <main>
+        <!-- الصفحة الرئيسية (لوحة التحكم) -->
+        <section id="dashboard-view" class="view-section active">
+            <div id="rooms-grid" class="dashboard-grid">
+                <!-- سيتم إضافة البطاقات هنا بواسطة الجافاسكربت -->
+            </div>
+            <div id="empty-state" class="empty-state">
+                <h2>لا توجد قاعات مضافة حالياً</h2>
+                <p>اضغط على زر (+) في الأعلى للبدء</p>
+            </div>
+        </section>
+
+        <!-- نافذة إضافة شخص جديد (Wizard) -->
+        <section id="wizard-view" class="view-section">
+            <div class="wizard-container">
+                <!-- الخطوة 1: بيانات الشخص -->
+                <div class="wizard-step active" id="step-1">
+                    <h2 style="margin-bottom: 1.5rem;">بيانات الشخص</h2>
+                    
+                    <div class="form-group">
+                        <label for="roomName">رقم القاعة / الاسم:</label>
+                        <input type="text" id="roomName" placeholder="مثال: قاعة 1 أو أحمد محمد">
+                    </div>
+
+                    <div class="form-group">
+                        <label>صورة الشخص (اختياري):</label>
+                        <div class="file-upload-wrapper" id="dropZone">
+                            <span id="fileLabel">اضغط لرفع صورة أو اسحبها هنا</span>
+                            <input type="file" id="roomImage" accept="image/*">
+                            <img id="previewImage" class="preview-img" alt="معاينة">
+                        </div>
+                    </div>
+
+                    <div class="btn-group" style="justify-content: flex-end;">
+                        <button class="btn btn-primary" onclick="nextStep(1)">التالي</button>
+                    </div>
+                </div>
+
+                <!-- الخطوة 2: إعدادات الوقت -->
+                <div class="wizard-step" id="step-2">
+                    <h2 style="margin-bottom: 1.5rem;">الوقت المحدد</h2>
+                    
+                    <div class="form-group">
+                        <label for="timeValue">المدة:</label>
+                        <input type="number" id="timeValue" placeholder="مثال: 30" min="1">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="timeUnit">وحدة الوقت:</label>
+                        <select id="timeUnit">
+                            <option value="minutes">دقيقة</option>
+                            <option value="seconds">ثانية</option>
+                            <option value="hours">ساعة</option>
+                        </select>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn btn-secondary" onclick="prevStep(2)">سابق</button>
+                        <button class="btn btn-primary" onclick="finishWizard()">البدء</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- شاشة انتهاء الوقت (Overlay) -->
+    <div id="overlay-view">
+        <div id="finished-content" class="finished-container">
+            <!-- المحتوى الديناميكي للأشخاص الذين انتهى وقتهم -->
+        </div>
+        <button class="close-overlay-btn" onclick="closeOverlay()">إغلاق</button>
+    </div>
+
+    <script>
+        // --- State Management ---
+        let rooms = []; // سيخزن الكائنات: { id, name, imageSrc, endTime, status: 'active'|'finished' }
+        let checkInterval;
+        let visibleFinishedRooms = []; // قائمة تراكمية بالأشخاص المعروضين حالياً في الشاشة
+
+        // --- DOM Elements ---
+        const views = {
+            dashboard: document.getElementById('dashboard-view'),
+            wizard: document.getElementById('wizard-view')
+        };
+        const openWizardBtn = document.getElementById('openWizardBtn');
+        const roomsGrid = document.getElementById('rooms-grid');
+        const emptyState = document.getElementById('empty-state');
+        const overlay = document.getElementById('overlay-view');
+        const finishedContent = document.getElementById('finished-content');
+        
+        // Wizard Elements
+        const step1 = document.getElementById('step-1');
+        const step2 = document.getElementById('step-2');
+        const roomNameInput = document.getElementById('roomName');
+        const roomImageInput = document.getElementById('roomImage');
+        const previewImage = document.getElementById('previewImage');
+        const fileLabel = document.getElementById('fileLabel');
+        const timeValueInput = document.getElementById('timeValue');
+        const timeUnitInput = document.getElementById('timeUnit');
+
+        let tempImageSrc = null;
+
+        // --- Event Listeners ---
+        openWizardBtn.addEventListener('click', () => {
+            resetWizard();
+            switchView('wizard');
+        });
+
+        // Image Preview Logic
+        roomImageInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    tempImageSrc = e.target.result;
+                    previewImage.src = tempImageSrc;
+                    previewImage.style.display = 'block';
+                    fileLabel.textContent = file.name;
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // --- View Switching ---
+        function switchView(viewName) {
+            Object.values(views).forEach(el => el.classList.remove('active'));
+            views[viewName].classList.add('active');
+        }
+
+        // --- Wizard Logic ---
+        function nextStep(currentStep) {
+            const name = roomNameInput.value.trim();
+            if (currentStep === 1 && !name) {
+                showToast('الرجاء كتابة رقم القاعة أو الاسم');
+                return;
+            }
+            
+            if (currentStep === 1) {
+                step1.classList.remove('active');
+                step2.classList.add('active');
+            }
+        }
+
+        function prevStep(currentStep) {
+            if (currentStep === 2) {
+                step2.classList.remove('active');
+                step1.classList.add('active');
+            }
+        }
+
+        function resetWizard() {
+            roomNameInput.value = '';
+            roomImageInput.value = '';
+            tempImageSrc = null;
+            previewImage.src = '';
+            previewImage.style.display = 'none';
+            fileLabel.textContent = 'اضغط لرفع صورة أو اسحبها هنا';
+            timeValueInput.value = '';
+            timeUnitInput.value = 'minutes';
+            step1.classList.add('active');
+            step2.classList.remove('active');
+        }
+
+        function finishWizard() {
+            const name = roomNameInput.value.trim();
+            const duration = parseInt(timeValueInput.value);
+            const unit = timeUnitInput.value;
+
+            if (!duration || duration <= 0) {
+                showToast('الرجاء إدخال وقت صحيح');
+                return;
+            }
+
+            // Calculate End Time
+            const now = new Date();
+            let endTime = new Date(now);
+
+            if (unit === 'seconds') endTime.setSeconds(now.getSeconds() + duration);
+            else if (unit === 'minutes') endTime.setMinutes(now.getMinutes() + duration);
+            else if (unit === 'hours') endTime.setHours(now.getHours() + duration);
+
+            const newRoom = {
+                id: Date.now(),
+                name: name,
+                imageSrc: tempImageSrc, // null if no image
+                endTime: endTime,
+                status: 'active'
+            };
+
+            rooms.push(newRoom);
+            renderDashboard();
+            switchView('dashboard');
+            
+            // Start global timer if not already running
+            if (!checkInterval) {
+                checkInterval = setInterval(checkTimers, 1000);
+            }
+        }
+
+        // --- Dashboard Logic ---
+        function renderDashboard() {
+            roomsGrid.innerHTML = '';
+            
+            if (rooms.length === 0) {
+                emptyState.style.display = 'block';
+                return;
+            } else {
+                emptyState.style.display = 'none';
+            }
+
+            rooms.forEach(room => {
+                const isFinished = room.status === 'finished';
+                
+                const card = document.createElement('div');
+                card.className = `room-card ${isFinished ? 'finished' : ''}`;
+                card.id = `card-${room.id}`;
+
+                // Avatar logic
+                let avatarHtml;
+                if (room.imageSrc) {
+                    avatarHtml = `<img src="${room.imageSrc}" class="avatar" alt="${room.name}">`;
+                } else {
+                    // Get first letter for initial
+                    const initial = room.name.charAt(0);
+                    avatarHtml = `<div class="avatar">${initial}</div>`;
+                }
+
+                card.innerHTML = `
+                    <div class="room-header">
+                        <div class="header-left">
+                            ${avatarHtml}
+                            <div class="room-info">
+                                <h3>${room.name}</h3>
+                                <p>${isFinished ? 'انتهى الوقت' : 'جاري العمل...'}</p>
+                            </div>
+                        </div>
+                        <button class="delete-btn" onclick="deleteRoom(${room.id})" title="حذف">🗑️</button>
+                    </div>
+                    <div class="timer-display" id="timer-${room.id}">
+                        --:--
+                    </div>
+                `;
+                
+                roomsGrid.appendChild(card);
+            });
+            updateTimersDisplay(); // Immediate update
+        }
+
+        function deleteRoom(id) {
+            // Remove from array
+            rooms = rooms.filter(room => room.id !== id);
+            // If this room is currently in the overlay, remove it from there too
+            if (visibleFinishedRooms.some(r => r.id === id)) {
+                visibleFinishedRooms = visibleFinishedRooms.filter(r => r.id !== id);
+                // Update overlay if open
+                if(overlay.classList.contains('active')){
+                    updateOverlayContent();
+                    // If empty, close overlay
+                    if(visibleFinishedRooms.length === 0){
+                        closeOverlay();
+                    }
+                }
+            }
+            // Re-render
+            renderDashboard();
+            
+            // Stop interval if no rooms left
+            if (rooms.length === 0) {
+                clearInterval(checkInterval);
+                checkInterval = null;
+            }
+        }
+
+        function updateTimersDisplay() {
+            const now = new Date();
+
+            rooms.forEach(room => {
+                const timerEl = document.getElementById(`timer-${room.id}`);
+                if (!timerEl) return;
+
+                if (room.status === 'finished') {
+                    timerEl.textContent = "00:00";
+                    timerEl.classList.add('urgent');
+                    return;
+                }
+
+                const diff = room.endTime - now;
+
+                if (diff <= 0) {
+                    // Time just ran out
+                    room.status = 'finished';
+                    timerEl.textContent = "00:00";
+                    timerEl.classList.add('urgent');
+                    document.getElementById(`card-${room.id}`).classList.add('finished');
+                    document.querySelector(`#card-${room.id} .room-info p`).textContent = 'انتهى الوقت';
+                } else {
+                    // Format time
+                    const minutes = Math.floor(diff / 60000);
+                    const seconds = Math.floor((diff % 60000) / 1000);
+                    const formatted = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                    timerEl.textContent = formatted;
+                    
+                    // Add urgency class if less than 10 seconds
+                    if (diff < 10000) {
+                        timerEl.classList.add('urgent');
+                    } else {
+                        timerEl.classList.remove('urgent');
+                    }
+                }
+            });
+        }
+
+        function checkTimers() {
+            const now = new Date();
+            
+            // Find rooms that just finished in this check loop
+            const justFinished = rooms.filter(r => r.status === 'active' && (r.endTime - now) <= 0);
+
+            if (justFinished.length > 0) {
+                // Mark them as finished
+                justFinished.forEach(r => r.status = 'finished');
+                
+                // Add to the visible list (Accumulate)
+                visibleFinishedRooms.push(...justFinished);
+                
+                // Sort visibleFinishedRooms by ID or creation time if strict order needed (usually push is enough)
+                // If we want 1st created on Right, then push is fine.
+                
+                updateTimersDisplay(); // Update Dashboard UI to show 00:00
+                
+                // Show Overlay (or update it)
+                if (!overlay.classList.contains('active')) {
+                    overlay.classList.add('active');
+                }
+                updateOverlayContent();
+            } else {
+                // Just update numbers
+                updateTimersDisplay();
+            }
+        }
+
+        // --- Overlay Logic ---
+        function updateOverlayContent() {
+            finishedContent.innerHTML = ''; // Clear previous
+            
+            // Loop through the accumulated list
+            visibleFinishedRooms.forEach(person => {
+                const div = document.createElement('div');
+                div.className = 'finished-person';
+                
+                const imgHtml = person.imageSrc 
+                    ? `<img src="${person.imageSrc}" class="finished-img" alt="${person.name}">`
+                    : `<div class="finished-img" style="background:#333; display:flex; align-items:center; justify-content:center; font-size:3rem; color:#fff;">${person.name.charAt(0)}</div>`;
+
+                div.innerHTML = `
+                    ${imgHtml}
+                    <div class="finished-name">${person.name}</div>
+                    <div class="finished-msg">قد انتهى الوقت!</div>
+                `;
+                finishedContent.appendChild(div);
+            });
+        }
+
+        function closeOverlay() {
+            overlay.classList.remove('active');
+            
+            // Logic to delete ALL finished rooms currently in the overlay
+            if (visibleFinishedRooms.length > 0) {
+                // Get IDs to delete
+                const idsToDelete = visibleFinishedRooms.map(r => r.id);
+                
+                // Remove rooms from the main array
+                rooms = rooms.filter(room => !idsToDelete.includes(room.id));
+                
+                // Clear the tracking array
+                visibleFinishedRooms = [];
+                
+                // Re-render dashboard to reflect deletions
+                renderDashboard();
+                
+                // Stop interval if no active rooms left
+                if (rooms.length === 0) {
+                    clearInterval(checkInterval);
+                    checkInterval = null;
+                }
+            }
+        }
+
+        // --- Utilities ---
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.textContent = message;
+            toast.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: #333;
+                color: white;
+                padding: 10px 20px;
+                border-radius: 20px;
+                z-index: 2000;
+                animation: fadeIn 0.3s;
+            `;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // Initialize view
+        renderDashboard();
+
+    </script>
+</body>
+</html>
